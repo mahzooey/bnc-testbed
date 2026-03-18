@@ -1,0 +1,19 @@
+{
+  "name": "decline-recovery-engine",
+  "version": "1.0.0",
+  "description": "A payments decline classification and recovery engine — portfolio project demonstrating product + technical PM skills in the payments domain.",
+  "main": "api/server.js",
+  "scripts": {
+    "start": "node api/server.js",
+    "dev": "nodemon api/server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": ["payments", "fintech", "decline-recovery", "product-management"],
+  "author": "",
+  "license": "MIT"
+}

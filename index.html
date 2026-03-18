@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decline Recovery Engine — Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+    :root {
+      --bg: #0b0e14;
+      --surface: #131720;
+      --surface2: #1a2030;
+      --border: #232c3d;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --green: #10b981;
+      --red: #f43f5e;
+      --yellow: #f59e0b;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'IBM Plex Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+    }
+
+    .logo {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .logo span { color: var(--green); }
+
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: rgba(16,185,129,0.12);
+      color: var(--green);
+      border: 1px solid rgba(16,185,129,0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-pill::before {
+      content: '';
+      display: block;
+      width: 6px;
+      height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 32px 0;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 32px;
+    }
+
+    /* Stat Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 600;
+      font-family: var(--mono);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .yellow { color: var(--yellow); }
+    .blue { color: var(--blue); }
+
+    /* Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .chart-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 220px;
+    }
+
+    /* Transaction Feed */
+    .feed-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .feed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+
+    .feed-title {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .feed-count {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 0 0 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(35,44,61,0.6);
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .badge-success { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-soft { background: rgba(245,158,11,0.15); color: var(--yellow); }
+    .badge-hard { background: rgba(244,63,94,0.15); color: var(--red); }
+    .badge-fraud { background: rgba(139,92,246,0.15); color: var(--purple); }
+    .badge-recovered { background: rgba(59,130,246,0.15); color: var(--blue); }
+
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted { color: var(--muted); }
+
+    /* API Tester */
+    .tester-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+    }
+
+    .tester-title { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+    .tester-desc { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+
+    .card-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s;
+      color: var(--text);
+    }
+
+    .card-btn:hover { border-color: var(--blue); }
+    .card-btn.selected { border-color: var(--blue); background: rgba(59,130,246,0.08); }
+
+    .card-btn-label {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .card-btn-code {
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    .card-btn-badge {
+      font-size: 10px;
+      margin-top: 6px;
+    }
+
+    .fire-btn {
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-family: var(--mono);
+      font-size: 13px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .fire-btn:hover { opacity: 0.85; }
+    .fire-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .response-box {
+      margin-top: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      color: var(--green);
+      min-height: 60px;
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+      .card-options { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span>▸</span> Decline Recovery Engine</div>
+  <div class="status-pill">API LIVE</div>
+</header>
+
+<main>
+  <h1>Recovery Dashboard</h1>
+  <p class="subtitle">Real-time view of decline classification, recovery strategy execution, and revenue outcomes.</p>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Recovery Rate</div>
+      <div class="stat-value green" id="recovery-rate">—</div>
+      <div class="stat-sub">of soft declines recovered</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Revenue Recovered</div>
+      <div class="stat-value blue" id="recovered-amount">—</div>
+      <div class="stat-sub">from retry & account updater</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Declines</div>
+      <div class="stat-value yellow" id="total-declines">—</div>
+      <div class="stat-sub">across all categories</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Fraud Blocked</div>
+      <div class="stat-value" id="fraud-blocked" style="color:var(--purple)">—</div>
+      <div class="stat-sub">no-retry enforced</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Decline Breakdown by Type</div>
+      <div class="chart-desc">Distribution of decline codes across all attempted transactions</div>
+      <div class="chart-container">
+        <canvas id="declineChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Category Split</div>
+      <div class="chart-desc">Soft (recoverable) vs Hard vs Fraud — determines recovery strategy</div>
+      <div class="chart-container">
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction Feed -->
+  <div class="feed-card">
+    <div class="feed-header">
+      <div class="feed-title">Recent Transactions</div>
+      <div class="feed-count" id="tx-count">—</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>TX ID</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Decline Code</th>
+          <th>Strategy</th>
+          <th>Attempt</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody id="tx-table-body">
+        <tr><td colspan="7" class="muted" style="padding:20px 0">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- API Tester -->
+  <div class="tester-card">
+    <div class="tester-title">Live API Tester</div>
+    <div class="tester-desc">Fire a charge request against the API and see the decline classification + recovery strategy in the response.</div>
+
+    <div class="card-options" id="card-options">
+      <button class="card-btn selected" data-card="4242424242424242" onclick="selectCard(this)">
+        <div class="card-btn-label">Test card</div>
+        <div class="card-btn-code">4242 4242 4242 4242</div>
+        <div class="card-btn-badge"><span class="badge badge-success">SUCCESS</span></div>
+      </button>
+      <button class="card-btn" data-card="4000000000000119" onclick="selectCard(this)">
+        <div class="card-btn-label">Insufficient funds</div>
+        <div class="card-btn-code">4000 0000 0000 0119</div>
+        <div class="card-btn-badge"><span class="badge badge-soft">SOFT</span></div>
+      </button>
+      <button class="card-btn" data-card="4000000000000341" onclick="selectCard(this)">
+        <div class="card-btn-label">Do not honor</div>
+        <div class="card-btn-code">4000 0000 0000 0341</div>
+        <div class="card-btn-badge"><span class="badge badge-soft">SOFT</span></div>
+      </button>
+      <button class="card-btn" data-card="4000000000000002" onclick="selectCard(this)">
+        <div class="card-btn-label">Card declined</div>
+        <div class="card-btn-code">4000 0000 0000 0002</div>
+        <div class="card-btn-badge"><span class="badge badge-hard">HARD</span></div>
+      </button>
+      <button class="card-btn" data-card="4000000000000069" onclick="selectCard(this)">
+        <div class="card-btn-label">Expired card</div>
+        <div class="card-btn-code">4000 0000 0000 0069</div>
+        <div class="card-btn-badge"><span class="badge badge-hard">HARD → Account Updater</span></div>
+      </button>
+      <button class="card-btn" data-card="4000000000000150" onclick="selectCard(this)">
+        <div class="card-btn-label">Fraudulent</div>
+        <div class="card-btn-code">4000 0000 0000 0150</div>
+        <div class="card-btn-badge"><span class="badge badge-fraud">FRAUD → BLOCKED</span></div>
+      </button>
+    </div>
+
+    <button class="fire-btn" id="fire-btn" onclick="fireCharge()">▸ Fire Charge Request</button>
+    <div class="response-box" id="response-box"></div>
+  </div>
+</main>
+
+<script>
+  let selectedCard = "4242424242424242";
+  let declineChart, categoryChart;
+
+  function selectCard(el) {
+    document.querySelectorAll('.card-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedCard = el.dataset.card;
+  }
+
+  async function fireCharge() {
+    const btn = document.getElementById('fire-btn');
+    const box = document.getElementById('response-box');
+    btn.disabled = true;
+    btn.textContent = '▸ Sending...';
+    box.style.display = 'block';
+    box.textContent = 'Awaiting response...';
+
+    try {
+      const res = await fetch('/v1/charge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          card_number: selectedCard,
+          amount: Math.floor(Math.random() * 9000) + 1000,
+          currency: 'USD',
+          merchant_id: 'merchant_demo',
+        })
+      });
+      const data = await res.json();
+      box.textContent = JSON.stringify(data, null, 2);
+      box.style.color = data.status === 'success' ? 'var(--green)' : 'var(--yellow)';
+      loadDashboard();
+    } catch (err) {
+      box.textContent = 'Error: ' + err.message;
+      box.style.color = 'var(--red)';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '▸ Fire Charge Request';
+    }
+  }
+
+  async function loadDashboard() {
+    const [metricsRes, txRes] = await Promise.all([
+      fetch('/v1/dashboard/metrics'),
+      fetch('/v1/dashboard/transactions')
+    ]);
+    const metrics = await metricsRes.json();
+    const txs = await txRes.json();
+
+    // Stats
+    document.getElementById('recovery-rate').textContent = metrics.recovery_rate_pct + '%';
+    document.getElementById('recovered-amount').textContent = '$' + (metrics.recovered_amount / 100).toFixed(2);
+    document.getElementById('total-declines').textContent = metrics.declines;
+    document.getElementById('fraud-blocked').textContent = metrics.category_breakdown.fraud || 0;
+    document.getElementById('tx-count').textContent = metrics.total_transactions + ' transactions';
+
+    // Decline breakdown chart
+    const declineCodes = Object.keys(metrics.decline_breakdown);
+    const declineCounts = Object.values(metrics.decline_breakdown);
+    const colors = ['#3b82f6','#10b981','#f59e0b','#f43f5e','#8b5cf6','#06b6d4','#ec4899','#84cc16'];
+
+    if (declineChart) declineChart.destroy();
+    declineChart = new Chart(document.getElementById('declineChart'), {
+      type: 'bar',
+      data: {
+        labels: declineCodes,
+        datasets: [{
+          data: declineCounts,
+          backgroundColor: colors.slice(0, declineCodes.length),
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#64748b', font: { size: 10, family: 'IBM Plex Mono' } }, grid: { color: '#1a2030' } },
+          y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1a2030' }, beginAtZero: true }
+        }
+      }
+    });
+
+    // Category chart
+    const cats = metrics.category_breakdown;
+    if (categoryChart) categoryChart.destroy();
+    categoryChart = new Chart(document.getElementById('categoryChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Soft', 'Hard', 'Fraud'],
+        datasets: [{
+          data: [cats.soft || 0, cats.hard || 0, cats.fraud || 0],
+          backgroundColor: ['#f59e0b', '#f43f5e', '#8b5cf6'],
+          borderWidth: 0,
+          hoverOffset: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: '#94a3b8', font: { size: 12, family: 'IBM Plex Sans' }, padding: 16 }
+          }
+        }
+      }
+    });
+
+    // Transaction table
+    const tbody = document.getElementById('tx-table-body');
+    if (!txs.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="muted" style="padding:16px 0">No transactions yet.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = txs.map(tx => `
+      <tr>
+        <td class="mono muted">${tx.tx_id.slice(0, 16)}…</td>
+        <td class="mono">$${((tx.amount || 0) / 100).toFixed(2)}</td>
+        <td>${statusBadge(tx.status)}</td>
+        <td class="mono" style="font-size:11px">${tx.decline_code || '—'}</td>
+        <td class="mono muted" style="font-size:11px">${tx.strategy || '—'}</td>
+        <td class="mono muted">#${tx.attempt || 1}</td>
+        <td class="muted" style="font-size:11px">${formatTime(tx.timestamp)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function statusBadge(status) {
+    const map = {
+      success: 'badge-success',
+      declined: 'badge-hard',
+      recovered: 'badge-recovered',
+      retry_failed: 'badge-soft',
+    };
+    return `<span class="badge ${map[status] || 'badge-soft'}">${status.toUpperCase()}</span>`;
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  loadDashboard();
+  setInterval(loadDashboard, 5000);
+</script>
+</body>
+</html>
