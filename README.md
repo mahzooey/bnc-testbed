@@ -182,12 +182,12 @@ decline-recovery-engine/
 
 ## What's Out of Scope (and Why)
 
-See [`PRD.md`](./PRD.md#out-of-scope-v1) for the full rationale. The short version: this project intentionally stops at the classification and recovery logic layer. Real processor integration, ML-based decline prediction, and 3DS flows are all meaningful extensions but would obscure the product thinking, which is the point of this project.
+See [`PRD.md`](./PRD.md#out-of-scope-v1) for the full rationale. The short version: this project intentionally stops at the classification and recovery logic layer. Real processor integration, ML-based decline prediction, and 3DS flows are all meaningful extensions but not added currently. 
 
 ---
 
 ## Background
 
-Built as a portfolio project to demonstrate technical product management skills in the payments domain — specifically: decline taxonomy, recovery strategy design, async retry architecture, and metrics definition.
+Built as a portfolio project to demonstrate technical product management work that I do
 
-The code is intentionally approachable (Node.js + Express, no framework overhead) so the product logic is easy to read and discuss in an interview context.
+The code is intentionally approachable (Node.js + Express, no framework overhead) so the product logic is easy to read
