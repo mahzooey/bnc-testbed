@@ -1,7 +1,7 @@
 # Product Requirements Document
 ## Decline Recovery Engine
 
-**Author:** Brandee Shin  
+**Author:** Mahz
 **Status:** v1.0 — In Progress  
 **Last Updated:** March 2026
 
